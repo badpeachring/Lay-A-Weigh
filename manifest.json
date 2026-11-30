@@ -1,10 +1,16 @@
 {
+  "id": "/Lay-A-Weigh/",
   "name": "Lay A Weigh® Command",
   "short_name": "Lay A Weigh®",
+  "description": "The Bespoke Renewal, LLC — Commercial Bidding, Materials PO, Zoo CRM & Document Vault",
   "start_url": "/Lay-A-Weigh/",
   "scope": "/Lay-A-Weigh/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0b111a",
   "theme_color": "#0f172a",
-  "icons": []
+  "icons": [
+    {"src": "./icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "./icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
 }
