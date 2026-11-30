@@ -2,14 +2,33 @@ const $=id=>document.getElementById(id);
 const fmt=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const toast=m=>{const t=$('toast');if(!t)return;t.textContent=m;t.style.display='block';clearTimeout(window._tt);window._tt=setTimeout(()=>t.style.display='none',2400);};
 const SCOPES={
-  new:{name:'New Full System Install (3/4″ Mats)',matRate:15,warr:'2-Year Limited Commercial Warranty',warrShort:'2-YR WARRANTY (NEW)',isNew:true,baseDays:5,sqftPerDay:350,hrsPerDay:9,risk:false},
-  ripout:{name:'Full Rip-Out & Replace (3/4″ Mats)',matRate:15,warr:'2-Year Limited Commercial Warranty',warrShort:'2-YR WARRANTY (NEW)',isNew:true,baseDays:7,sqftPerDay:300,hrsPerDay:9,risk:false},
+  new:{name:'3/4″ Full Mat System (New)',matRate:15,warr:'2-Year Limited Commercial Warranty',warrShort:'2-YR WARRANTY (NEW)',isNew:true,baseDays:5,sqftPerDay:350,hrsPerDay:9,risk:false},
+  ripout:{name:'3/4″ Full Rip-Out & Replace',matRate:15,warr:'2-Year Limited Commercial Warranty',warrShort:'2-YR WARRANTY (NEW)',isNew:true,baseDays:7,sqftPerDay:300,hrsPerDay:9,risk:false},
+  hp38:{name:'3/8″ Granule Hand-Pack System',matRate:9.5,warr:'2-Year Limited Commercial Warranty',warrShort:'2-YR WARRANTY (3/8″)',isNew:true,baseDays:4,sqftPerDay:400,hrsPerDay:9,risk:false},
+  hp14:{name:'1/4″ Granule Hand-Pack System',matRate:7.5,warr:'1-Year Limited Commercial Warranty',warrShort:'1-YR WARRANTY (1/4″)',isNew:false,baseDays:3.5,sqftPerDay:475,hrsPerDay:8.5,risk:false},
   old_retop:{name:'Old High-Risk Structural Retop (8+ yrs)',matRate:7,warr:'1-Year Limited Commercial Warranty',warrShort:'1-YR WARRANTY (RETOP)',isNew:false,baseDays:4,sqftPerDay:450,hrsPerDay:9.4,risk:true},
   std_retop:{name:'Standard 4-Year Proactive Retop',matRate:4.5,warr:'1-Year Limited Commercial Warranty',warrShort:'1-YR WARRANTY (RETOP)',isNew:false,baseDays:3,sqftPerDay:600,hrsPerDay:8.5,risk:false},
   wear_top:{name:'1/8″ Heavy Wear Top Only',matRate:4.5,warr:'1-Year Limited Commercial Warranty',warrShort:'1-YR WARRANTY (RETOP)',isNew:false,baseDays:3,sqftPerDay:650,hrsPerDay:8.5,risk:false},
-  smooth:{name:'Smooth Top Coat System',matRate:4.5,warr:'1-Year Limited Commercial Warranty',warrShort:'1-YR WARRANTY (RETOP)',isNew:false,baseDays:2.5,sqftPerDay:750,hrsPerDay:8,risk:false}
+  smooth_wall:{name:'Smooth Walls (Liquid Rubber + 2x Paint)',matRate:3.75,warr:'1-Year Limited Commercial Warranty',warrShort:'1-YR WARRANTY (WALLS)',isNew:false,baseDays:2,sqftPerDay:750,hrsPerDay:8,risk:false}
 };
-let priceMode='full',lastBid=null,lastPO=null;
+let priceMode='full',lastBid=null,lastPO=null,deferredPrompt=null;
+
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  const b=$('btn-install-pwa'); if(b) b.style.display='inline-block';
+});
+window.addEventListener('appinstalled',()=>{
+  deferredPrompt=null;
+  const b=$('btn-install-pwa'); if(b) b.style.display='none';
+  toast('Lay A Weigh® installed!');
+});
+if($('btn-install-pwa')) $('btn-install-pwa').onclick=async()=>{
+  if(!deferredPrompt) return toast('Tap Chrome ⋮ menu → Install app');
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt=null;
+  $('btn-install-pwa').style.display='none';
+};
 
 function switchView(v){
   document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));
@@ -31,7 +50,7 @@ function updateAdvPill(){
 }
 
 function calcBid(){
-  const sk=$('b-scope').value, sc=SCOPES[sk];
+  const sk=$('b-scope').value, sc=SCOPES[sk]||SCOPES.new;
   const sqft=Math.max(0,+$('b-sqft').value||0);
   const stalls=Math.max(0,+$('b-stalls').value||0);
   const crew=Math.max(0,+$('b-crew').value||0);
@@ -111,43 +130,76 @@ function calcBid(){
     html=stalls>0?`
       <div class='kv'><span>First Stall (Includes Mobilization &amp; Prep)</span><b>${fmt(firstStall)}</b></div>
       <div class='kv'><span>Each Additional Stall (${Math.max(0,stalls-1)} × ${fmt(addStall)})</span><b>${fmt(addStall)} / stall</b></div>
-      <div class='kv'><span>Total Package (${stalls} Stalls / ${sqft} sq ft)</span><b style='color:#fbbf24'>${fmt(total)}</b></div>`:`<div style='font-size:12px;color:#94a3b8;padding:8px 0'>Open <b>Advanced Modifiers</b> above and enter a Stall Count to view per-stall menu pricing.</div>`;
+      <div class='kv'><span>Total Package (${stalls} Stalls / ${sqft} sq ft)</span><b style='color:#fbbf24'>${fmt(total)}</b></div>`:`<div style='font-size:12px;color:#94a3b8;padding:8px 0'>Open <b>More Options</b> above and enter a Stall Count to view per-stall pricing.</div>`;
   }
   $('out-breakdown').innerHTML=html;
 }
 
 function calcPO(){
   const rawSqft=Math.max(0,+$('m-sqft').value||0);
-  if(!rawSqft){
-    lastPO={rawSqft:0,area:0,waste:false,rows:[],tot:0};
+  const rawWall=Math.max(0,+$('m-wall-sqft')?.value||0);
+  const scope=$('m-scope').value;
+  const fineOnly=($('m-gran')?.value||'std')==='fine';
+  const vrpCoats=+$('m-vrp').value;
+  const waste=$('m-waste').checked;
+  if($('po-opt-pill')) $('po-opt-pill').textContent=`${vrpCoats?vrpCoats+'-Coat VRP':'No VRP'} • ${waste?'+10%':'Net'}`;
+  if(!rawSqft && !rawWall){
+    lastPO={rawSqft:0,rawWall:0,area:0,waste,rows:[],tot:0};
     $('po-total-pill').textContent='$0.00';
-    $('po-tbody').innerHTML=`<tr><td colspan='4' style='color:#94a3b8;text-align:center;padding:14px'>Enter square footage above to calculate 5-gal pails &amp; mats.</td></tr>`;
+    $('po-tbody').innerHTML=`<tr><td colspan='4' style='color:#94a3b8;text-align:center;padding:14px'>Enter floor or wall square footage above to build your supplier PO.</td></tr>`;
     return;
   }
-  const waste=$('m-waste').checked, area=waste?rawSqft*1.10:rawSqft;
-  const isNew=$('m-scope').value==='new', vrpCoats=+$('m-vrp').value;
-  const rows=[], add=(acr,name,qty,unit,price)=>rows.push({acr,name,qty,unit,price,cost:qty*price});
-  if(isNew){
-    add('NVM','Non-Vulcanized 3/4″ Mats (4x6)',Math.ceil(area/24),'mats',104);
-    if(vrpCoats>0) add('MBE',`Moisture Block VRP-111 (${vrpCoats}-coat)`,Math.ceil(area/(vrpCoats===2?250:500)),'kits',286);
-    add('STE','Structural Epoxy (#3 Kit, 2.5g)',Math.ceil(area/800),'kits',240);
-    add('BPU','Base Polymer - Underbed (5-gal)',Math.ceil(area/200),'pails',240);
-    add('RBC','Rubber Base Compound Yellow (5-gal)',Math.ceil(area/500),'pails',233);
-  }else{
-    if(vrpCoats>0) add('MBE',`Moisture Block VRP-111 (${vrpCoats}-coat)`,Math.ceil(area/(vrpCoats===2?250:500)),'kits',286);
-    add('STE','Structural Epoxy (#3 Kit, 2.5g)',Math.ceil(area/800),'kits',240);
-    add('RBC','Rubber Base Compound Yellow (5-gal)',Math.ceil(area/600),'pails',233);
+  const mult=waste?1.10:1;
+  const area=rawSqft*mult, wallArea=rawWall*mult;
+  const rows=[], add=(acr,name,qty,unit,price)=>{if(qty>0) rows.push({acr,name,qty,unit,price,cost:qty*price});};
+  let bpwGal=0, paintGal1=0, paintGal2=0;
+  if(rawSqft>0){
+    if(scope==='new'){
+      add('NVM','Non-Vulcanized 3/4″ Mats (4x6)',Math.ceil(area/24),'mats',104);
+      if(vrpCoats>0) add('MBE',`Moisture Block VRP-111 (${vrpCoats}-coat)`,Math.ceil(area/(vrpCoats===2?250:500)),'kits',286);
+      add('STE','Structural Epoxy (#3 Kit, 2.5g)',Math.ceil(area/800),'kits',240);
+      add('BPU','Base Polymer - Underbed (5-gal)',Math.ceil(area/200),'pails',240);
+      add('RBC','Rubber Base Compound Yellow (5-gal)',Math.ceil(area/500),'pails',233);
+      bpwGal+=(area/175)*5;
+      paintGal1+=area/45; paintGal2+=area/160;
+      if(fineOnly){add('RGF','Rubber Granules - Fine ONLY (50lb)',Math.ceil((area/390)*3),'bags',93);}
+      else{add('RGF','Rubber Granules - Fine (50lb)',Math.ceil((area/390)*2),'bags',93); add('RGR','Rubber Granules - Rough (50lb)',Math.ceil(area/390),'bags',135);}
+      add('SSD','Silica Sand (50lb)',Math.ceil(area/500),'bags',18);
+    }else if(scope==='hp38' || scope==='hp14'){
+      const is38=scope==='hp38';
+      const granBags=Math.ceil(area/(is38?45:68));
+      const binderPails=Math.ceil(area/(is38?100:150));
+      if(vrpCoats>0) add('MBE',`Moisture Block VRP-111 (${vrpCoats}-coat)`,Math.ceil(area/(vrpCoats===2?250:500)),'kits',286);
+      add('STE','Structural Epoxy (#3 Kit, 2.5g)',Math.ceil(area/800),'kits',240);
+      add('BND',`Tufflex Elastomeric Binder (${is38?'3/8″':'1/4″'} HP, 5-gal)`,binderPails,'pails',240);
+      if(fineOnly){add('RGF',`Rubber Granules - Fine ONLY (${is38?'3/8″':'1/4″'}, 50lb)`,granBags,'bags',93);}
+      else{add('RGF',`Rubber Granules - Fine (${is38?'3/8″':'1/4″'}, 50lb)`,Math.ceil(granBags*0.67),'bags',93); add('RGR',`Rubber Granules - Rough (${is38?'3/8″':'1/4″'}, 50lb)`,Math.max(1,Math.floor(granBags*0.33)),'bags',135);}
+      add('SSD','Silica Sand (50lb)',Math.ceil(area/500),'bags',18);
+      paintGal1+=area/45; paintGal2+=area/160;
+    }else if(scope==='retop'){
+      if(vrpCoats>0) add('MBE',`Moisture Block VRP-111 (${vrpCoats}-coat)`,Math.ceil(area/(vrpCoats===2?250:500)),'kits',286);
+      add('STE','Structural Epoxy (#3 Kit, 2.5g)',Math.ceil(area/800),'kits',240);
+      add('RBC','Rubber Base Compound Yellow (5-gal)',Math.ceil(area/600),'pails',233);
+      bpwGal+=(area/175)*5;
+      paintGal1+=area/45; paintGal2+=area/160;
+      if(fineOnly){add('RGF','Rubber Granules - Fine ONLY (50lb)',Math.ceil((area/390)*3),'bags',93);}
+      else{add('RGF','Rubber Granules - Fine (50lb)',Math.ceil((area/390)*2),'bags',93); add('RGR','Rubber Granules - Rough (50lb)',Math.ceil(area/390),'bags',135);}
+      add('SSD','Silica Sand (50lb)',Math.ceil(area/500),'bags',18);
+    }else if(scope==='smooth_wall'){
+      bpwGal+=(area/225)*5;
+      paintGal1+=area/160; paintGal2+=area/160;
+    }
   }
-  add('BPW','Base Polymer - Wear Layer (5-gal)',Math.ceil(area/175),'pails',240);
-  const paintPails=Math.ceil(((area/45)+(area/160))/5), coat1Pails=Math.ceil((area/45)/5);
-  add('CCP','Colorcoat AL Paint (5-gal w/ship)',paintPails,'pails',550);
-  add('PAC','Paint Accelerator (1st coat only)',coat1Pails,'units',16.35);
-  add('RGF','Rubber Granules - Fine (50lb)',Math.ceil((area/390)*2),'bags',93);
-  add('RGR','Rubber Granules - Rough (50lb)',Math.ceil(area/390),'bags',135);
-  add('SSD','Silica Sand (50lb)',Math.ceil(area/500),'bags',18);
+  if(rawWall>0){bpwGal+=(wallArea/225)*5; paintGal1+=wallArea/160; paintGal2+=wallArea/160;}
+  if(bpwGal>0) add('BPW',rawWall>0||scope==='smooth_wall'?'Base Polymer / Liquid Rubber (Floor + Smooth Walls, 5-gal)':'Base Polymer - Wear Layer (5-gal)',Math.ceil(bpwGal/5),'pails',240);
+  const totPaintPails=Math.ceil((paintGal1+paintGal2)/5);
+  const pacUnits=Math.ceil(paintGal1/5);
+  add('CCP',scope==='hp38'||scope==='hp14'?'Eco-Tuff / Colorcoat AL Paint (2 Coats, 5-gal)':'Colorcoat AL Paint (2 Coats, 5-gal w/ship)',totPaintPails,'pails',550);
+  add('PAC','Paint Accelerator (1st coat only)',pacUnits,'units',16.35);
   const tot=rows.reduce((s,r)=>s+r.cost,0);
-  lastPO={rawSqft,area:Math.round(area),waste,rows,tot};
-  $('po-total-pill').textContent=`${fmt(tot)} (${fmt(tot/rawSqft)}/sf)`;
+  const totalSqft=rawSqft+rawWall;
+  lastPO={rawSqft,rawWall,scope,fineOnly,area:Math.round(area+wallArea),waste,rows,tot};
+  $('po-total-pill').textContent=`${fmt(tot)} (${fmt(tot/Math.max(1,totalSqft))}/sf)`;
   $('po-tbody').innerHTML=rows.map(r=>`<tr><td><span class='acr'>${r.acr}</span>${r.name}</td><td><b>${r.qty}</b></td><td>${r.unit}</td><td>${fmt(r.cost)}</td></tr>`).join('');
 }
 
@@ -160,7 +212,7 @@ function renderSaved(){
 
 window.loadBid=i=>{
   const b=JSON.parse(localStorage.getItem('law_bids_v1')||'[]')[i]; if(!b) return;
-  $('b-client').value=b.client; $('b-room').value=b.room; $('b-scope').value=b.scopeKey;
+  $('b-client').value=b.client; $('b-room').value=b.room; $('b-scope').value=SCOPES[b.scopeKey]?b.scopeKey:'new';
   $('b-sqft').value=b.sqft||''; $('b-stalls').value=b.stalls||''; $('b-crew').value=b.crew||'';
   $('b-shift').value=b.shift||12; $('b-markup').value=b.markup??30; $('b-miles').value=b.miles1||'';
   $('b-equip').value=b.equip||''; calcBid(); toast('Bid loaded');
@@ -189,21 +241,27 @@ $('btn-save-bid').onclick=()=>{
 $('btn-to-mat').onclick=()=>{
   $('m-sqft').value=$('b-sqft').value;
   const sk=$('b-scope').value;
-  $('m-scope').value=(sk==='new'||sk==='ripout')?'new':'retop';
+  $('m-scope').value=(sk==='new'||sk==='ripout')?'new':(sk==='hp38'||sk==='hp14'||sk==='smooth_wall')?sk:'retop';
   calcPO(); switchView('mat'); toast('Loaded into Materials PO');
 };
 $('btn-to-docs').onclick=()=>{
   switchView('docs');
   setTimeout(()=>window.LAW_DOCS_HUB?.pullFromBid?.(),40);
 };
-$('btn-sync-sqft').onclick=()=>{$('m-sqft').value=$('b-sqft').value; calcPO(); toast('Synced Sq Ft');};
+$('btn-sync-sqft').onclick=()=>{
+  $('m-sqft').value=$('b-sqft').value;
+  const sk=$('b-scope').value;
+  $('m-scope').value=(sk==='new'||sk==='ripout')?'new':(sk==='hp38'||sk==='hp14'||sk==='smooth_wall')?sk:'retop';
+  calcPO(); toast('Synced Sq Ft & Scope');
+};
 $('btn-copy-po').onclick=()=>{
   if(!lastPO||!lastPO.rows.length) return toast('Enter sq ft first');
-  const txt=`LAY A WEIGH® MATERIAL ORDER (${lastPO.rawSqft} sq ft${lastPO.waste?' + 10% waste':''})\n`+lastPO.rows.map(r=>`${r.qty}= ${r.name} [${r.acr}] (${r.unit})`).join('\n')+`\nEstimated Material Total: ${fmt(lastPO.tot)}`;
+  const hdr=`LAY A WEIGH® MATERIAL ORDER (${lastPO.rawSqft} sf floor${lastPO.rawWall?' + '+lastPO.rawWall+' sf smooth walls':''}${lastPO.fineOnly?' • FINE GRANULES ONLY':''}${lastPO.waste?' • +10% waste':''})`;
+  const txt=hdr+'\n'+lastPO.rows.map(r=>`${r.qty}= ${r.name} [${r.acr}] (${r.unit})`).join('\n')+`\nEstimated Material Total: ${fmt(lastPO.tot)}`;
   navigator.clipboard.writeText(txt).then(()=>toast('Supplier PO copied!'));
 };
 $('btn-copy-acr').onclick=()=>{
-  navigator.clipboard.writeText('NVM=Non-Vulcanized Mats | MBE=Moisture Block VRP-111 | STE=Structural Epoxy #3 | BPU=Base Polymer Underbed | RBC=Rubber Base Compound Yellow | BPW=Base Polymer Wear Layer | CCP=Colorcoat AL Paint | PAC=Paint Accelerator | RGF=Granules Fine | RGR=Granules Rough | SSD=Silica Sand').then(()=>toast('Legend copied!'));
+  navigator.clipboard.writeText('NVM=Non-Vulcanized Mats | MBE=Moisture Block VRP-111 | STE=Structural Epoxy #3 | BPU=Base Polymer Underbed | RBC=Rubber Base Compound Yellow | BPW=Base Polymer Wear/Liquid Rubber | BND=Tufflex Hand-Pack Binder | CCP=Colorcoat AL / Eco-Tuff Paint | PAC=Paint Accelerator | RGF=Granules Fine | RGR=Granules Rough | SSD=Silica Sand').then(()=>toast('Legend copied!'));
 };
 
 const GUIDE_KEY='law_show_guides_v1';
@@ -216,6 +274,7 @@ $('btn-guide-toggle').onclick=()=>setGuides(!document.body.classList.contains('s
 setGuides(localStorage.getItem(GUIDE_KEY)==='1');
 
 $('cloud-pill').onclick=()=>{switchView('scan'); window.dispatchEvent(new CustomEvent('law:open-sync'));};
+if($('im-close')) $('im-close').onclick=()=>$('img-modal').classList.remove('open');
 
 document.querySelectorAll('.nav button').forEach(btn=>btn.onclick=()=>switchView(btn.dataset.view));
 document.querySelectorAll('.tabs-mini button').forEach(btn=>btn.onclick=()=>{
@@ -223,10 +282,16 @@ document.querySelectorAll('.tabs-mini button').forEach(btn=>btn.onclick=()=>{
   btn.classList.add('active'); priceMode=btn.dataset.mode; calcBid();
 });
 ['b-client','b-room','b-scope','b-sqft','b-stalls','b-crew','b-shift','b-markup','b-miles','b-perdiem','b-equip','b-moist','b-pw','b-night','b-phased','b-lift','b-stor','b-ins','b-risk'].forEach(id=>$(id)?.addEventListener('input',calcBid));
-['m-sqft','m-scope','m-vrp','m-waste'].forEach(id=>$(id)?.addEventListener('input',calcPO));
+['m-sqft','m-wall-sqft','m-scope','m-gran','m-vrp','m-waste'].forEach(id=>$(id)?.addEventListener('input',calcPO));
 
 window.LAW={
   switchView,toast,
+  openImageModal:(src,title)=>{
+    if(!src) return;
+    $('im-title').textContent=title||'Scanned Page';
+    $('im-pic').src=src;
+    $('img-modal').classList.add('open');
+  },
   loadFacilityToBid:z=>{
     $('b-client').value=z.name||''; $('b-room').value=z.species||''; $('b-sqft').value=z.sqft||'';
     calcBid(); switchView('bid'); toast('Loaded '+z.name+' into Bid Calc');
