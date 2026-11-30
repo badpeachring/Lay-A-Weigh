@@ -4,10 +4,13 @@
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'>
 <title>Lay A Weigh® Command</title>
-<link rel='manifest' href='./manifest.json?v=3'>
+<link rel='manifest' href='./manifest.json?v=4'>
+<link rel='icon' type='image/png' href='./icon.png'>
+<link rel='apple-touch-icon' href='./icon.png'>
 <meta name='theme-color' content='#0f172a'>
+<meta name='apple-mobile-web-app-capable' content='yes'>
 <link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'>
-<link rel='stylesheet' href='./styles.css?v=3'>
+<link rel='stylesheet' href='./styles.css?v=4'>
 </head>
 <body>
 <header class='topbar'>
@@ -16,6 +19,7 @@
     <div class='brand-sub'>THE BESPOKE RENEWAL, LLC</div>
   </div>
   <div class='top-actions'>
+    <button class='pill pill-btn' id='btn-install-pwa' style='display:none' title='Install as Native App'>📲 Install</button>
     <button class='pill pill-btn' id='cloud-pill' title='Google Cloud Sync'>● Offline</button>
     <button class='pill pill-btn' id='btn-guide-toggle' title='Show/Hide Help Guides'>? Guide</button>
     <div class='pill' id='markup-pill'>30%</div>
@@ -25,7 +29,7 @@
 <main class='wrap'>
   <section id='view-bid' class='view active'>
     <div class='guide-box'>
-      <b>Quick Bid Workflow:</b> Enter the 6 core fields below for an instant commercial price. Open <b>Advanced Modifiers</b> only when a job needs stalls, shifts, prevailing wage, per diem, or risk adders. Use the bottom handoff buttons to push this job straight into <b>Materials</b> or <b>Docs/Mail</b>.
+      <b>Quick Bid Workflow:</b> Pick your system (3/4″ Mat, 3/8″ or 1/4″ Hand-Pack, Retop, or Smooth Walls) and enter the core fields below. Open <b>More Options</b> only when you need stalls, shifts, prevailing wage, or site adders.
     </div>
     <div class='hero'>
       <div style='display:flex;justify-content:space-between;align-items:flex-start;gap:8px'>
@@ -49,14 +53,16 @@
       </div>
       <div class='grid2' style='margin-top:9px'>
         <div>
-          <label>Installation Scope</label>
+          <label>Installation System</label>
           <select id='b-scope'>
-            <option value='new'>New Full Install (3/4″ Mats)</option>
-            <option value='ripout'>Full Rip-Out &amp; Replace</option>
+            <option value='new'>3/4″ Full Mat System (New)</option>
+            <option value='ripout'>3/4″ Full Rip-Out &amp; Replace</option>
+            <option value='hp38'>3/8″ Granule Hand-Pack System</option>
+            <option value='hp14'>1/4″ Granule Hand-Pack System</option>
             <option value='old_retop'>Old High-Risk Retop (8+ yrs)</option>
-            <option value='std_retop'>Standard 4-Yr Retop</option>
-            <option value='wear_top'>1/8″ Wear Top Only</option>
-            <option value='smooth'>Smooth Top Coat</option>
+            <option value='std_retop'>Standard 4-Yr Proactive Retop</option>
+            <option value='wear_top'>1/8″ Heavy Wear Top Only</option>
+            <option value='smooth_wall'>Smooth Walls (Liquid Rubber + 2x Paint)</option>
           </select>
         </div>
         <div><label>Square Footage</label><input id='b-sqft' type='number' placeholder='0' min='0'></div>
@@ -66,7 +72,7 @@
         <div><label>One-Way Miles</label><input id='b-miles' type='number' placeholder='0' min='0'></div>
       </div>
       <details class='adv-box' id='bid-adv-box'>
-        <summary><span>⚙️ Advanced Modifiers, Rates &amp; Site Adders</span><span class='pill' id='adv-count-pill'>Default</span></summary>
+        <summary><span>⚙️ More Options (Stalls, Shifts, Rates &amp; Adders)</span><span class='pill' id='adv-count-pill'>Default</span></summary>
         <div class='adv-body'>
           <div class='grid3'>
             <div><label>Stall Count</label><input id='b-stalls' type='number' placeholder='0' min='0'></div>
@@ -97,20 +103,18 @@
       </details>
     </div>
     <div class='card'>
-      <div class='card-h'><div class='card-title'>2. Pricing &amp; Proposal Actions</div></div>
+      <div class='card-h'><div class='card-title'>2. Pricing &amp; Actions</div></div>
       <div class='tabs-mini'>
         <button class='active' data-mode='full'>Full Formula</button>
         <button data-mode='twopart'>Two-Part</button>
         <button data-mode='stall'>Per-Stall</button>
       </div>
       <div id='out-breakdown'></div>
-      <div class='btn-row'>
-        <button class='btn primary' id='btn-copy-prop'><b>Copy Client Proposal</b><small>Turnkey total &amp; warranty note</small></button>
-        <button class='btn green' id='btn-save-bid'><b>Save Bid</b><small>Store &amp; sync via Drive</small></button>
-      </div>
-      <div class='btn-row'>
-        <button class='btn' id='btn-to-mat'><b>→ Materials PO</b><small>Send sq ft &amp; scope to PO calc</small></button>
-        <button class='btn' id='btn-to-docs'><b>→ Docs &amp; PDFs</b><small>Auto-fill warranty &amp; email bundle</small></button>
+      <button class='btn primary' id='btn-copy-prop' style='width:100%;margin-top:10px'><b>Copy Client Proposal</b><small>Turnkey total, schedule &amp; warranty note</small></button>
+      <div class='btn-row3'>
+        <button class='btn green' id='btn-save-bid'><b>Save Bid</b><small>Local + Drive</small></button>
+        <button class='btn' id='btn-to-mat'><b>→ Materials</b><small>Build PO</small></button>
+        <button class='btn' id='btn-to-docs'><b>→ Docs</b><small>PDFs &amp; Mail</small></button>
       </div>
     </div>
     <details class='card adv-card' id='saved-bids-box'>
@@ -120,32 +124,52 @@
   </section>
   <section id='view-mat' class='view'>
     <div class='guide-box'>
-      <b>Materials PO Guide:</b> Enter square footage (or tap <b>Pull Sq Ft from Bid</b>), pick Full System vs. Retop, and adjust VRP-111 moisture coats. Quantities automatically round up to whole 5-gal pails, kits, and 4x6 mats.
+      <b>Materials PO Guide:</b> Choose your floor system (3/4″ Mat, 3/8″ or 1/4″ Hand-Pack, Retop, or Smooth Walls), switch Granule Mix to <b>Fine Only</b> when needed, and optionally add <b>Smooth Walls sq ft</b> so paint and liquid rubber combine into one efficient order.
     </div>
     <div class='card'>
-      <div class='card-h'><div class='card-title'>5-Gallon Pail &amp; Mat PO Calculator</div><div class='pill' id='po-total-pill'>$0.00</div></div>
-      <div class='grid3'>
-        <div><label>Square Footage</label><input id='m-sqft' type='number' placeholder='0' min='0'></div>
+      <div class='card-h'><div class='card-title'>Material PO Calculator</div><div class='pill' id='po-total-pill'>$0.00</div></div>
+      <div class='grid2'>
+        <div><label>Main Floor Sq Ft</label><input id='m-sqft' type='number' placeholder='0' min='0'></div>
         <div>
-          <label>System Type</label>
+          <label>System Picker</label>
           <select id='m-scope'>
-            <option value='new'>Full System (Mats + Coatings)</option>
-            <option value='retop'>Retop Only (No Full Mats)</option>
+            <option value='new'>3/4″ Full Mat System</option>
+            <option value='hp38'>3/8″ Granule Hand-Pack</option>
+            <option value='hp14'>1/4″ Granule Hand-Pack</option>
+            <option value='retop'>Retop Only (No Mats)</option>
+            <option value='smooth_wall'>Smooth Walls Only</option>
           </select>
         </div>
+      </div>
+      <div class='grid2' style='margin-top:8px'>
         <div>
-          <label>VRP-111 Coats</label>
-          <select id='m-vrp'>
-            <option value='2'>2 Coats (15 lb block)</option>
-            <option value='1'>1 Coat (10 lb block)</option>
-            <option value='0'>None</option>
+          <label>Granule Top Mix</label>
+          <select id='m-gran'>
+            <option value='std'>Normal Mix (2 Fine : 1 Rough)</option>
+            <option value='fine'>Fine Granules Only (100% RGF)</option>
           </select>
         </div>
+        <div><label>+ Smooth Walls Add-On (Sq Ft)</label><input id='m-wall-sqft' type='number' placeholder='0 (optional)' min='0'></div>
       </div>
-      <div class='check-row' style='justify-content:space-between;align-items:center'>
-        <label class='chk'><input type='checkbox' id='m-waste' checked> Include 10% Waste</label>
-        <button class='btn-sm gold' id='btn-sync-sqft'>Pull Sq Ft from Bid</button>
-      </div>
+      <details class='adv-box'>
+        <summary><span>⚙️ Moisture Primer &amp; Waste Factor</span><span class='pill' id='po-opt-pill'>2-Coat VRP • +10%</span></summary>
+        <div class='adv-body'>
+          <div class='grid2'>
+            <div>
+              <label>VRP-111 Coats</label>
+              <select id='m-vrp'>
+                <option value='2'>2 Coats (15 lb block)</option>
+                <option value='1'>1 Coat (10 lb block)</option>
+                <option value='0'>None</option>
+              </select>
+            </div>
+            <div style='display:flex;align-items:flex-end'>
+              <label class='chk' style='width:100%'><input type='checkbox' id='m-waste' checked> +10% Waste Factor</label>
+            </div>
+          </div>
+          <button class='btn-sm gold' id='btn-sync-sqft' style='margin-top:9px;width:100%;padding:9px'>Pull Sq Ft &amp; Scope from Bid Calc</button>
+        </div>
+      </details>
     </div>
     <div class='card'>
       <div class='card-h'><div class='card-title'>Itemized Supplier Order</div></div>
@@ -155,9 +179,9 @@
           <tbody id='po-tbody'></tbody>
         </table>
       </div>
-      <div class='btn-row'>
-        <button class='btn primary' id='btn-copy-po'><b>Copy Supplier PO</b><small>Formatted order sheet</small></button>
-        <button class='btn' id='btn-copy-acr'><b>Copy Acronym Legend</b><small>NVM through SSD ref</small></button>
+      <button class='btn primary' id='btn-copy-po' style='width:100%;margin-top:10px'><b>Copy Supplier PO</b><small>Formatted order list ready to text or email</small></button>
+      <div style='margin-top:8px;text-align:right'>
+        <button class='btn-sm' id='btn-copy-acr'>Copy Acronym Legend (NVM–SSD)</button>
       </div>
     </div>
   </section>
@@ -168,9 +192,10 @@
     <div class='card'>
       <div class='card-h'>
         <div class='card-title'>Nationwide Zoo Radar</div>
-        <div style='display:flex;gap:6px'>
+        <div style='display:flex;gap:5px'>
           <button class='btn-sm' id='btn-map-theme' title='Toggle Dark/Light Map'>☀️ Light</button>
-          <button class='btn-sm gold' id='btn-add-zoo'>+ Add Zoo</button>
+          <button class='btn-sm' id='btn-bulk-zoo' style='display:none'>📥 Import</button>
+          <button class='btn-sm gold' id='btn-add-zoo'>+ Zoo</button>
         </div>
       </div>
       <div class='filter-bar' id='map-filters'></div>
@@ -181,7 +206,7 @@
         <div class='card-title'>Facility Directory</div>
         <div style='display:flex;align-items:center;gap:8px'>
           <small id='zoo-count' style='color:#94a3b8'></small>
-          <button class='btn-sm' id='btn-clear-zoos' style='font-size:10px;padding:4px 7px'>Reset List</button>
+          <button class='btn-sm' id='btn-clear-zoos' style='font-size:10px;padding:4px 7px'>Reset</button>
         </div>
       </div>
       <input id='zoo-search' placeholder='Search zoo, city, species, contact...' style='margin-bottom:10px'>
@@ -233,15 +258,48 @@
     </div>
   </div>
 </div>
+<div class='modal-bg' id='bulk-modal'>
+  <div class='modal-box'>
+    <div class='card-h'><div class='card-title'>Bulk Import Zoos (CSV or Paste)</div><button class='btn-sm' id='bm-close'>✕</button></div>
+    <div style='font-size:12px;color:#cbd5e1;margin-bottom:8px;line-height:1.4'>Upload your Google Takeout <b>Saved Places .csv</b>, OR paste one zoo per line (<code>Zoo Name, City ST</code>). Duplicate names are skipped automatically.</div>
+    <label>Upload Google Takeout CSV</label>
+    <input type='file' id='bm-file' accept='.csv,.txt' style='margin-bottom:8px'>
+    <label>Or Paste Facility List (One per line)</label>
+    <textarea id='bm-text' rows='5' placeholder='San Diego Zoo, San Diego CA&#10;Bronx Zoo, Bronx NY&#10;Columbus Zoo, Powell OH'></textarea>
+    <div class='grid2' style='margin-top:8px'>
+      <div>
+        <label>Default Status Color</label>
+        <select id='bm-status'>
+          <option value='purple'>🟣 Historical / AZA</option>
+          <option value='yellow'>🟡 Retop Soon</option>
+          <option value='green'>🟢 Healthy</option>
+          <option value='blue'>🔵 Scheduled</option>
+          <option value='red'>🔴 Needs Attention</option>
+        </select>
+      </div>
+      <div style='display:flex;align-items:flex-end'>
+        <label class='chk' style='width:100%'><input type='checkbox' id='bm-geo' checked> Auto-find GPS pins</label>
+      </div>
+    </div>
+    <div id='bm-prog' style='font-size:12px;color:#fbbf24;margin-top:8px;font-weight:700'></div>
+    <button class='btn primary' id='bm-run' style='width:100%;margin-top:8px'><b>Import Facilities to Map</b><small>Adds new zoos &amp; pins them automatically</small></button>
+  </div>
+</div>
+<div class='modal-bg' id='img-modal'>
+  <div class='modal-box' style='text-align:center'>
+    <div class='card-h'><div class='card-title' id='im-title'>Scanned Page</div><button class='btn-sm' id='im-close'>✕</button></div>
+    <img id='im-pic' src='' alt='Scanned document' style='max-width:100%;max-height:70vh;border-radius:10px;border:1px solid #2b3a52'>
+  </div>
+</div>
 <nav class='nav'>
   <button class='active' data-view='bid'><span>🧮</span>Bid Calc</button>
   <button data-view='mat'><span>📦</span>Materials</button>
   <button data-view='map'><span>🗺️</span>Zoo Map</button>
-  <button data-view='docs'><span>📄</span>Docs/Mail</button>
+  <button data-view='docs'><span>📄</span>Docs/Scans</button>
   <button data-view='scan'><span>🛠️</span>Tools</button>
 </nav>
 <script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
-<script src='./app.js?v=3'></script>
+<script src='./app.js?v=4'></script>
 <script src='./zoo-map.js?v=3'></script>
 <script src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'></script>
 <script src='./docs-templates.js?v=3'></script>
@@ -249,6 +307,6 @@
 <script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
 <script src='./field-scanner.js?v=3'></script>
 <script src='./google-sync.js?v=3'></script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v=3');</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v=4');</script>
 </body>
 </html>
