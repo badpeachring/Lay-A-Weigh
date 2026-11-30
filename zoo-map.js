@@ -184,7 +184,7 @@
     }catch{window.LAW.toast('Lookup failed — enter manually');}
   }
 
-  document.getElementById('btn-map-theme').onclick=()=>{
+
     darkMap=!darkMap; localStorage.setItem(THEME_KEY,darkMap?'1':'0'); applyMapTheme();
   };
   document.getElementById('btn-add-zoo').onclick=()=>openModal(null);
