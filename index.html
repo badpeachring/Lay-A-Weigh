@@ -4,16 +4,26 @@
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'>
 <title>Lay A Weigh® Command</title>
-<link rel='manifest' href='./manifest.json?v=4'>
+<link rel='manifest' href='./manifest.json?v=6'>
 <link rel='icon' type='image/png' href='./icon.png'>
 <link rel='apple-touch-icon' href='./icon.png'>
 <meta name='theme-color' content='#0f172a'>
 <meta name='apple-mobile-web-app-capable' content='yes'>
 <link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'>
-<link rel='stylesheet' href='./styles.css?v=4'>
+<link rel='stylesheet' href='./styles.css?v=6'>
 </head>
 <body>
-
+<header class='topbar'>
+  <div class='brand'>
+    <div class='brand-title'>LAY A WEIGH<span>®</span></div>
+    <div class='brand-sub'>BESPOKE RENEWAL</div>
+  </div>
+  <div class='top-actions'>
+    <button class='pill pill-btn' id='btn-install-pwa' style='display:none' title='Install App'>📲 Install</button>
+    <button class='pill pill-btn' id='cloud-pill' title='Google Cloud Sync'>● Offline</button>
+    <button class='pill pill-btn' id='btn-guide-toggle' title='Show/Hide Help Guides'>? Guide</button>
+  </div>
+</header>
 <div id='toast' class='toast'>Copied!</div>
 <main class='wrap'>
   <section id='view-bid' class='view active'>
@@ -35,7 +45,13 @@
       <div id='out-species-warn' style='margin-top:8px'></div>
     </div>
     <div class='card'>
-      
+      <div class='card-h'>
+        <div class='card-title'>1. Core Job Details</div>
+        <div style='display:flex;align-items:center;gap:6px'>
+          <span class='pill' id='markup-pill'>30%</span>
+          <button class='btn-sm' id='btn-reset-bid'>Reset</button>
+        </div>
+      </div>
       <div class='grid2'>
         <div><label>Facility / Zoo Name</label><input id='b-client' placeholder='e.g. Detroit Zoo'></div>
         <div><label>Barn &amp; Species</label><input id='b-room' placeholder='e.g. Rhino Stalls 2-4'></div>
@@ -101,13 +117,13 @@
       <div id='out-breakdown'></div>
       <button class='btn primary' id='btn-copy-prop' style='width:100%;margin-top:10px'><b>Copy Client Proposal</b><small>Turnkey total, schedule &amp; warranty note</small></button>
       <div class='btn-row3'>
-        <button class='btn green' id='btn-save-bid'><b>Save Bid</b><small>Local + Drive</small></button>
+        <button class='btn green' id='btn-save-bid'><b>Save to Vault</b><small>Local + Drive</small></button>
         <button class='btn' id='btn-to-mat'><b>→ Materials</b><small>Build PO</small></button>
-        <button class='btn' id='btn-to-docs'><b>→ Docs</b><small>PDFs &amp; Mail</small></button>
+        <button class='btn' id='btn-to-docs'><b>→ Send Docs</b><small>PDFs &amp; Mail</small></button>
       </div>
     </div>
     <details class='card adv-card' id='saved-bids-box'>
-      <summary class='card-h' style='margin:0;cursor:pointer'><div class='card-title'>Saved Bids</div><small id='saved-count' style='color:#94a3b8'>0 saved</small></summary>
+      <summary class='card-h' style='margin:0;cursor:pointer'><div class='card-title'>Recent Bids</div><small id='saved-count' style='color:#94a3b8'>0 saved</small></summary>
       <div id='saved-list' style='margin-top:10px'></div>
     </details>
   </section>
@@ -176,14 +192,14 @@
   </section>
   <section id='view-map' class='view'>
     <div class='guide-box'>
-      <b>Zoo Radar CRM:</b> Filter facilities by status color, toggle <b>Light / Dark</b> map for outdoor glare, or <b>tap any facility card below</b> to expand install history, contacts, field notes, and 1-tap Bid / Docs / Route actions.
+      <b>Zoo Radar CRM:</b> All 60 Lay A Weigh® facilities are pre-loaded with GPS pins. Filter by status color, search by zoo or city, or <b>tap any facility card</b> to expand notes, contacts, and 1-tap Bid / Docs / Route controls.
     </div>
     <div class='card'>
       <div class='card-h'>
         <div class='card-title'>Nationwide Zoo Radar</div>
         <div style='display:flex;gap:5px'>
           <button class='btn-sm' id='btn-map-theme' title='Toggle Dark/Light Map'>☀️ Light</button>
-          
+          <button class='btn-sm' id='btn-bulk-zoo'>📥 Import</button>
           <button class='btn-sm gold' id='btn-add-zoo'>+ Zoo</button>
         </div>
       </div>
@@ -226,7 +242,7 @@
           <option value='yellow'>🟡 Yellow — Retop Soon / Pending</option>
           <option value='green'>🟢 Green — Healthy / Warrantied</option>
           <option value='blue'>🔵 Blue — Scheduled / Active Job</option>
-          <option value='purple'>🟣 Purple — Historical Audit / AZA</option>
+          <option value='purple'>🟣 Purple — Installed / AZA</option>
         </select>
       </div>
       <div><label>Barn &amp; Species</label><input id='zm-species' placeholder='e.g. Rhino Barn'></div>
@@ -250,16 +266,16 @@
 <div class='modal-bg' id='bulk-modal'>
   <div class='modal-box'>
     <div class='card-h'><div class='card-title'>Bulk Import Zoos (CSV or Paste)</div><button class='btn-sm' id='bm-close'>✕</button></div>
-    <div style='font-size:12px;color:#cbd5e1;margin-bottom:8px;line-height:1.4'>Upload your Google Takeout <b>Saved Places .csv</b>, OR paste one zoo per line (<code>Zoo Name, City ST</code>). Duplicate names are skipped automatically.</div>
+    <div style='font-size:12px;color:#cbd5e1;margin-bottom:8px;line-height:1.4'>Upload a Google Takeout <b>Saved</b> .csv, OR paste one zoo per line (<code>Zoo Name, City ST</code>). Duplicates are skipped automatically.</div>
     <label>Upload Google Takeout CSV</label>
     <input type='file' id='bm-file' accept='.csv,.txt' style='margin-bottom:8px'>
     <label>Or Paste Facility List (One per line)</label>
-    <textarea id='bm-text' rows='5' placeholder='San Diego Zoo, San Diego CA&#10;Bronx Zoo, Bronx NY&#10;Columbus Zoo, Powell OH'></textarea>
+    <textarea id='bm-text' rows='5' placeholder='Omaha Henry Doorly Zoo, Omaha NE&#10;Bronx Zoo, Bronx NY'></textarea>
     <div class='grid2' style='margin-top:8px'>
       <div>
         <label>Default Status Color</label>
         <select id='bm-status'>
-          <option value='purple'>🟣 Historical / AZA</option>
+          <option value='purple'>🟣 Installed / AZA</option>
           <option value='yellow'>🟡 Retop Soon</option>
           <option value='green'>🟢 Healthy</option>
           <option value='blue'>🔵 Scheduled</option>
@@ -280,6 +296,22 @@
     <img id='im-pic' src='' alt='Scanned document' style='max-width:100%;max-height:70vh;border-radius:10px;border:1px solid #2b3a52'>
   </div>
 </div>
-
+<nav class='nav'>
+  <button class='active' data-view='bid'><span>🧮</span>Bid</button>
+  <button data-view='mat'><span>📦</span>Materials</button>
+  <button data-view='map'><span>🗺️</span>Zoo Map</button>
+  <button data-view='docs'><span>🗄️</span>Vault</button>
+  <button data-view='scan'><span>📷</span>Scan</button>
+</nav>
+<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
+<script src='./app.js?v=4'></script>
+<script src='./zoo-map.js?v=6'></script>
+<script src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'></script>
+<script src='./docs-templates.js?v=3'></script>
+<script src='./docs-hub.js?v=5'></script>
+<script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
+<script src='./field-scanner.js?v=5'></script>
+<script src='./google-sync.js?v=3'></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v=6');</script>
 </body>
 </html>
