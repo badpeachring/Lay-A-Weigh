@@ -103,4 +103,3 @@ th{color:var(--gold2);font-size:11px;text-transform:uppercase}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#131c2b;color:#f1f5f9;border:1px solid #2b3a52}
 .modal-bg{position:fixed;inset:0;background:rgba(5,10,18,.82);z-index:80;display:none;align-items:center;justify-content:center;padding:12px}
 .modal-bg.open{display:flex}
-.modal-box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
