@@ -3,218 +3,190 @@
 <head>
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'>
-<title>Lay A Weigh® Command</title>
-<link rel='manifest' href='./manifest.json?v=8'>
+<title>Lay A Weigh®</title>
+<link rel='manifest' href='./manifest.json?v=9'>
 <link rel='icon' type='image/png' href='./icon.png'>
 <link rel='apple-touch-icon' href='./icon.png'>
 <meta name='theme-color' content='#0f172a'>
 <meta name='apple-mobile-web-app-capable' content='yes'>
 <link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'>
-<link rel='stylesheet' href='./styles.css?v=6'>
-<style>.nav{grid-template-columns:repeat(6,1fr)!important;padding:6px 2px!important}.nav button{padding:6px 1px!important}.nav button span{font-size:17px!important}</style>
+<link rel='stylesheet' href='./styles.css?v=9'>
 </head>
 <body>
 <header class='topbar'>
   <div class='brand'>
     <div class='brand-title'>LAY A WEIGH<span>®</span></div>
-    <div class='brand-sub'>BESPOKE RENEWAL</div>
+    <div class='brand-sub'>THE BESPOKE RENEWAL, LLC</div>
   </div>
   <div class='top-actions'>
-    <button class='pill pill-btn' id='btn-install-pwa' style='display:none' title='Install App'>📲 Install</button>
-    <button class='pill pill-btn' id='cloud-pill' title='Google Cloud Sync'>● Offline</button>
-    <button class='pill pill-btn' id='btn-guide-toggle' title='Show/Hide Help Guides'>? Guide</button>
+    <button class='pill pill-btn' id='btn-install-pwa' style='display:none'>Install</button>
+    <button class='pill pill-btn' id='cloud-pill'>● Offline</button>
   </div>
 </header>
-<div id='toast' class='toast'>Copied!</div>
+<div id='toast' class='toast'>Saved</div>
+
 <main class='wrap'>
   <section id='view-bid' class='view active'>
-    <div class='guide-box'><b>Quick Bid Workflow:</b> Pick your system and enter core fields below. Tap <b>📄 Quote Letterhead PDF</b> to export directly onto official TBR letterhead with logo &amp; footer seal.</div>
     <div class='hero'>
-      <div style='display:flex;justify-content:space-between;align-items:flex-start;gap:8px'>
+      <div class='hero-top'>
         <div>
-          <div style='font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase'>Commercial Bid Total</div>
+          <div class='micro'>COMMERCIAL BID TOTAL</div>
           <div class='hero-amt' id='out-total'>$0.00</div>
-          <div class='hero-sub' id='out-psf'>$0.00 / sq ft • 0 Calendar Days</div>
+          <div class='hero-sub' id='out-psf'>$0.00 / sf • 0 Days</div>
         </div>
         <div style='text-align:right'>
-          <div class='badge b-2yr' id='out-warr'>2-YR WARRANTY</div>
+          <div class='badge b-2yr' id='out-warr'>2-YR NEW</div>
           <div id='out-risk-badge'></div>
         </div>
       </div>
-      <div id='out-species-warn' style='margin-top:8px'></div>
+      <div id='out-species-warn'></div>
     </div>
+
     <div class='card'>
-      <div class='card-h'>
-        <div class='card-title'>1. Core Job Details</div>
-        <div style='display:flex;align-items:center;gap:6px'><span class='pill' id='markup-pill'>30%</span><button class='btn-sm' id='btn-reset-bid'>Reset</button></div>
-      </div>
+      <div class='card-h'><div class='card-title'>Job Setup</div><button class='btn-sm' id='btn-reset-bid'>Clear</button></div>
       <div class='grid2'>
-        <div><label>Facility / Zoo Name</label><input id='b-client' placeholder='e.g. North Carolina Zoo'></div>
-        <div><label>Barn &amp; Species</label><input id='b-room' placeholder='e.g. Rhino Habitat'></div>
+        <div><label>Facility / Zoo</label><input id='b-client' placeholder='Facility name'></div>
+        <div><label>Area &amp; Species</label><input id='b-room' placeholder='e.g. Rhino Barn'></div>
       </div>
-      <div class='grid2' style='margin-top:9px'>
+      <div class='grid2 mt8'>
         <div>
-          <label>Installation System</label>
+          <label>System</label>
           <select id='b-scope'>
-            <option value='new'>3/4″ Full Mat System (New)</option>
-            <option value='ripout'>3/4″ Full Rip-Out &amp; Replace</option>
-            <option value='hp38'>3/8″ Granule Hand-Pack System</option>
-            <option value='hp14'>1/4″ Granule Hand-Pack System</option>
-            <option value='old_retop'>Old High-Risk Retop (8+ yrs)</option>
-            <option value='std_retop'>Standard 4-Yr Proactive Retop</option>
-            <option value='wear_top'>1/8″ Heavy Wear Top Only</option>
-            <option value='smooth_wall'>Smooth Walls (Liquid Rubber + 2x Paint)</option>
+            <option value='new'>3/4″ Full Mat (New)</option>
+            <option value='ripout'>3/4″ Rip-Out &amp; Replace</option>
+            <option value='hp38'>3/8″ Granule Hand-Pack</option>
+            <option value='hp14'>1/4″ Granule Hand-Pack</option>
+            <option value='old_retop'>Old High-Risk Retop (8+y)</option>
+            <option value='std_retop'>Standard 4-Yr Retop</option>
+            <option value='wear_top'>1/8″ Wear Top Only</option>
+            <option value='smooth_wall'>Smooth Walls (2x Paint)</option>
           </select>
         </div>
-        <div><label>Square Footage</label><input id='b-sqft' type='number' placeholder='0' min='0'></div>
+        <div><label>Floor Sq Ft</label><input id='b-sqft' type='number' placeholder='0' min='0'></div>
       </div>
-      <div class='grid2' style='margin-top:9px'>
-        <div><label>Crew Size</label><input id='b-crew' type='number' placeholder='e.g. 3' min='0' max='8'></div>
+      <div class='grid3 mt8'>
+        <div><label>Crew Size</label><select id='b-crew'><option value='0'>0</option><option value='1'>1</option><option value='2'>2</option><option value='3'>3</option><option value='4'>4</option><option value='5'>5</option><option value='6'>6</option></select></div>
         <div><label>One-Way Miles</label><input id='b-miles' type='number' placeholder='0' min='0'></div>
+        <div><label>Per Diem $/d</label><input id='b-perdiem' type='number' placeholder='226' min='0'></div>
       </div>
+      <div id='crew-pay-box' class='mt8'></div>
+
       <details class='adv-box' id='bid-adv-box'>
-        <summary><span>⚙️ More Options (Stalls, Shifts, Rates &amp; Adders)</span><span class='pill' id='adv-count-pill'>Default</span></summary>
+        <summary><span>Job Options (Prep, Shifts, Walls, Primers)</span><span class='pill' id='adv-count-pill'>Default</span></summary>
         <div class='adv-body'>
           <div class='grid3'>
-            <div><label>Stall Count</label><input id='b-stalls' type='number' placeholder='0' min='0'></div>
-            <div><label>Shift Length</label><select id='b-shift'><option value='12'>12-Hr Shifts</option><option value='8'>8-Hr (+25% Days)</option></select></div>
+            <div><label>VRP-111 Coats</label><select id='b-vrp'><option value='2'>2 Coats</option><option value='1'>1 Coat</option><option value='0'>None</option></select></div>
+            <div><label>Granules</label><select id='b-gran'><option value='std'>2 Fine : 1 Rough</option><option value='fine'>Fine Only</option></select></div>
+            <div><label>+Walls Sq Ft</label><input id='b-wall-sqft' type='number' placeholder='0' min='0'></div>
+          </div>
+          <div class='grid3 mt8'>
+            <div><label>Shift</label><select id='b-shift'><option value='12'>12-Hr</option><option value='8'>8-Hr (+25%d)</option></select></div>
+            <div><label>Phases</label><input id='b-phases' type='number' value='1' min='1' max='6'></div>
             <div><label>Markup %</label><input id='b-markup' type='number' value='30' min='0' max='200'></div>
           </div>
-          <div class='grid2' style='margin-top:9px'>
-            <div><label>Per Diem / Guy / Day ($)</label><input id='b-perdiem' type='number' placeholder='0' min='0'></div>
-            <div><label>Equipment Allowance ($)</label><input id='b-equip' type='number' placeholder='0' min='0'></div>
+          <div class='grid2 mt8'>
+            <div><label>Stalls (Optional)</label><input id='b-stalls' type='number' placeholder='0' min='0'></div>
+            <div><label>Extra Equip ($)</label><input id='b-equip' type='number' placeholder='0' min='0'></div>
           </div>
           <div class='check-row'>
-            <label class='chk'><input type='checkbox' id='b-moist'> 48-Hr Moisture Pause (+2d / 3h)</label>
-            <label class='chk'><input type='checkbox' id='b-pw'> Prevailing Wage ($120/$65)</label>
-            <label class='chk'><input type='checkbox' id='b-night'> Night Shift (+$5/hr/guy)</label>
-            <label class='chk'><input type='checkbox' id='b-phased'> Phased Access (+15% hrs)</label>
-            <label class='chk'><input type='checkbox' id='b-lift'> No Dock/Forklift (+$500)</label>
-            <label class='chk'><input type='checkbox' id='b-stor'> No Shaded Storage (+$500)</label>
-            <label class='chk'><input type='checkbox' id='b-ins'> 5% Insurance</label>
-            <label class='chk'><input type='checkbox' id='b-risk'> Force 10% Risk Reserve</label>
+            <label class='chk'><input type='checkbox' id='b-grind'> Grind Concrete</label>
+            <label class='chk'><input type='checkbox' id='b-demo'> Demo Old Rubber</label>
+            <label class='chk'><input type='checkbox' id='b-moist'> 48-Hr Moisture Pause</label>
+            <label class='chk'><input type='checkbox' id='b-wait-pd'> Charge Wait Per Diem</label>
+            <label class='chk'><input type='checkbox' id='b-pw'> Prevailing Wage</label>
+            <label class='chk'><input type='checkbox' id='b-night'> Night Shift</label>
+            <label class='chk'><input type='checkbox' id='b-lift'> No Dock/Forklift</label>
+            <label class='chk'><input type='checkbox' id='b-stor'> No Shaded Storage</label>
+            <label class='chk'><input type='checkbox' id='b-ins' checked> 5% Insurance</label>
+            <label class='chk'><input type='checkbox' id='b-risk'> 10% Risk Reserve</label>
+            <label class='chk'><input type='checkbox' id='b-waste' checked> +10% Mat Waste</label>
           </div>
         </div>
       </details>
     </div>
+
     <div class='card'>
-      <div class='card-h'><div class='card-title'>2. Pricing &amp; Actions</div></div>
-      <div class='tabs-mini'>
-        <button class='active' data-mode='full'>Full Formula</button>
-        <button data-mode='twopart'>Two-Part</button>
-        <button data-mode='stall'>Per-Stall</button>
+      <div class='tabs-mini' id='bid-subtabs'>
+        <button class='active' data-mode='math'>Exact Math</button>
+        <button data-mode='po'>Materials PO</button>
+        <button data-mode='client'>Client View</button>
       </div>
       <div id='out-breakdown'></div>
-      <div class='btn-row'>
-        <button class='btn primary' id='btn-to-letterhead'><b>📄 Quote Letterhead PDF</b><small>Official TBR logo &amp; seal</small></button>
-        <button class='btn green' id='btn-save-bid'><b>Save to Vault</b><small>Local + Drive sync</small></button>
-      </div>
-      <div class='btn-row3'>
-        <button class='btn' id='btn-copy-prop'><b>Copy Text</b><small>Quick reply</small></button>
-        <button class='btn' id='btn-to-mat'><b>→ Materials</b><small>Build PO</small></button>
-        <button class='btn' id='btn-to-docs'><b>→ TBR Docs</b><small>Warranties</small></button>
+      <button class='btn primary full mt10' id='btn-to-letterhead'><b>Create Quote Letterhead PDF</b><small>Official TBR logo &amp; seal</small></button>
+      <div class='btn-row3 mt8'>
+        <button class='btn-sm' id='btn-save-bid'>Save Bid</button>
+        <button class='btn-sm' id='btn-copy-prop'>Copy Quote</button>
+        <button class='btn-sm' id='btn-copy-po'>Copy PO</button>
       </div>
     </div>
+
     <details class='card adv-card' id='saved-bids-box'>
-      <summary class='card-h' style='margin:0;cursor:pointer'><div class='card-title'>Recent Bids</div><small id='saved-count' style='color:#94a3b8'>0 saved</small></summary>
-      <div id='saved-list' style='margin-top:10px'></div>
+      <summary class='card-h' style='margin:0;cursor:pointer'><div class='card-title'>Saved Bids</div><small id='saved-count' class='muted'>0 saved</small></summary>
+      <div id='saved-list' class='mt8'></div>
     </details>
   </section>
-  <section id='view-mat' class='view'>
-    <div class='guide-box'><b>Materials PO Guide:</b> Choose floor system, toggle <b>Fine Only</b> if needed, and optionally add <b>Smooth Walls sq ft</b> to combine liquid rubber and paint into one order.</div>
-    <div class='card'>
-      <div class='card-h'><div class='card-title'>Material PO Calculator</div><div class='pill' id='po-total-pill'>$0.00</div></div>
-      <div class='grid2'>
-        <div><label>Main Floor Sq Ft</label><input id='m-sqft' type='number' placeholder='0' min='0'></div>
-        <div><label>System Picker</label><select id='m-scope'><option value='new'>3/4″ Full Mat System</option><option value='hp38'>3/8″ Granule Hand-Pack</option><option value='hp14'>1/4″ Granule Hand-Pack</option><option value='retop'>Retop Only (No Mats)</option><option value='smooth_wall'>Smooth Walls Only</option></select></div>
-      </div>
-      <div class='grid2' style='margin-top:8px'>
-        <div><label>Granule Top Mix</label><select id='m-gran'><option value='std'>Normal Mix (2 Fine : 1 Rough)</option><option value='fine'>Fine Granules Only (100% RGF)</option></select></div>
-        <div><label>+ Smooth Walls Add-On (Sq Ft)</label><input id='m-wall-sqft' type='number' placeholder='0 (optional)' min='0'></div>
-      </div>
-      <details class='adv-box'>
-        <summary><span>⚙️ Moisture Primer &amp; Waste Factor</span><span class='pill' id='po-opt-pill'>2-Coat VRP • +10%</span></summary>
-        <div class='adv-body'>
-          <div class='grid2'>
-            <div><label>VRP-111 Coats</label><select id='m-vrp'><option value='2'>2 Coats (15 lb block)</option><option value='1'>1 Coat (10 lb block)</option><option value='0'>None</option></select></div>
-            <div style='display:flex;align-items:flex-end'><label class='chk' style='width:100%'><input type='checkbox' id='m-waste' checked> +10% Waste Factor</label></div>
-          </div>
-          <button class='btn-sm gold' id='btn-sync-sqft' style='margin-top:9px;width:100%;padding:9px'>Pull Sq Ft &amp; Scope from Bid Calc</button>
-        </div>
-      </details>
-    </div>
-    <div class='card'>
-      <div class='card-h'><div class='card-title'>Itemized Supplier Order</div></div>
-      <div style='overflow-x:auto'><table><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Est. Cost</th></tr></thead><tbody id='po-tbody'></tbody></table></div>
-      <button class='btn primary' id='btn-copy-po' style='width:100%;margin-top:10px'><b>Copy Supplier PO</b><small>Formatted order list</small></button>
-      <div style='margin-top:8px;text-align:right'><button class='btn-sm' id='btn-copy-acr'>Copy Acronym Legend (NVM–SSD)</button></div>
-    </div>
-  </section>
+
   <section id='view-map' class='view'>
-    <div class='guide-box'><b>Zoo Radar CRM:</b> All 60 Lay A Weigh® facilities are pre-loaded with GPS pins. Tap any facility card below to expand notes, contacts, and 1-tap Bid / Docs / Route actions.</div>
     <div class='card'>
-      <div class='card-h'><div class='card-title'>Nationwide Zoo Radar</div><div style='display:flex;gap:5px'><button class='btn-sm' id='btn-map-theme'>☀️ Light</button><button class='btn-sm' id='btn-bulk-zoo'>📥 Import</button><button class='btn-sm gold' id='btn-add-zoo'>+ Zoo</button></div></div>
+      <div class='card-h'><div class='card-title'>Zoo Radar (60)</div><div style='display:flex;gap:5px'><button class='btn-sm' id='btn-map-theme'>Light</button><button class='btn-sm' id='btn-bulk-zoo'>Import</button><button class='btn-sm gold' id='btn-add-zoo'>+ Zoo</button></div></div>
       <div class='filter-bar' id='map-filters'></div>
       <div id='zoo-map' class='map-dark'></div>
     </div>
     <div class='card'>
-      <div class='card-h'><div class='card-title'>Facility Directory</div><div style='display:flex;align-items:center;gap:8px'><small id='zoo-count' style='color:#94a3b8'></small><button class='btn-sm' id='btn-clear-zoos' style='font-size:10px;padding:4px 7px'>Reset</button></div></div>
-      <input id='zoo-search' placeholder='Search zoo, city, species, contact...' style='margin-bottom:10px'>
+      <div class='card-h'><div class='card-title'>Facilities</div><div style='display:flex;align-items:center;gap:8px'><small id='zoo-count' class='muted'></small><button class='btn-sm' id='btn-clear-zoos'>Reset</button></div></div>
+      <input id='zoo-search' placeholder='Search zoo, city, species...' style='margin-bottom:10px'>
       <div id='zoo-list'></div>
     </div>
   </section>
+
   <section id='view-boards' class='view'></section>
   <section id='view-docs' class='view'></section>
-  <section id='view-scan' class='view'></section>
+  <section id='view-rates' class='view'></section>
 </main>
+
 <div class='modal-bg' id='zoo-modal'>
   <div class='modal-box'>
-    <div class='card-h'><div class='card-title' id='zm-title'>Add Facility</div><button class='btn-sm' id='zm-close'>✕</button></div>
+    <div class='card-h'><div class='card-title' id='zm-title'>Facility</div><button class='btn-sm' id='zm-close'>✕</button></div>
     <input type='hidden' id='zm-id'>
-    <div class='grid2'><div><label>Facility / Zoo Name</label><input id='zm-name' placeholder='e.g. Omaha Henry Doorly Zoo'></div><div><label>City, State</label><input id='zm-city' placeholder='e.g. Omaha, NE'></div></div>
-    <div class='grid3' style='margin-top:8px'><div><label>Latitude</label><input id='zm-lat' type='number' step='any' placeholder='Auto'></div><div><label>Longitude</label><input id='zm-lng' type='number' step='any' placeholder='Auto'></div><div style='display:flex;align-items:flex-end'><button class='btn-sm gold' id='zm-geo' style='width:100%;padding:10px'>Find Coords</button></div></div>
-    <div class='grid2' style='margin-top:8px'><div><label>Map Pin Status</label><select id='zm-status'><option value='red'>🔴 Red — Needs Attention</option><option value='yellow'>🟡 Yellow — Retop Soon</option><option value='green'>🟢 Green — Healthy</option><option value='blue'>🔵 Blue — Scheduled</option><option value='purple'>🟣 Purple — Installed / AZA</option></select></div><div><label>Barn &amp; Species</label><input id='zm-species' placeholder='e.g. Rhino Barn'></div></div>
-    <div class='grid3' style='margin-top:8px'><div><label>Est. Sq Ft</label><input id='zm-sqft' type='number' placeholder='0'></div><div><label>Install Yr</label><input id='zm-inst' type='number' placeholder='2022'></div><div><label>Last Retop</label><input id='zm-retop' type='number' placeholder='2026'></div></div>
-    <div class='grid2' style='margin-top:8px'><div><label>Contact Name</label><input id='zm-contact' placeholder='Curator / Facilities'></div><div><label>Phone / Email</label><input id='zm-phone' placeholder='Phone or email'></div></div>
-    <div style='margin-top:8px'><label>Notes / Diagnostics</label><textarea id='zm-notes' rows='2' placeholder='Rebound score, moisture notes...'></textarea></div>
-    <div class='btn-row'><button class='btn green' id='zm-save'><b>Save Facility Pin</b><small>Updates map</small></button><button class='btn' id='zm-del' style='border-color:#ef4444'><b style='color:#f87171'>Delete Pin</b><small>Remove</small></button></div>
+    <div class='grid2'><div><label>Facility / Zoo</label><input id='zm-name'></div><div><label>City, State</label><input id='zm-city'></div></div>
+    <div class='grid3 mt8'><div><label>Lat</label><input id='zm-lat' type='number' step='any'></div><div><label>Lng</label><input id='zm-lng' type='number' step='any'></div><div style='display:flex;align-items:flex-end'><button class='btn-sm gold' id='zm-geo' style='width:100%;padding:10px'>Find GPS</button></div></div>
+    <div class='grid2 mt8'><div><label>Status</label><select id='zm-status'><option value='red'>Red — Attention</option><option value='yellow'>Yellow — Retop Soon</option><option value='green'>Green — Healthy</option><option value='blue'>Blue — Scheduled</option><option value='purple'>Purple — Installed</option></select></div><div><label>Barn &amp; Species</label><input id='zm-species'></div></div>
+    <div class='grid3 mt8'><div><label>Sq Ft</label><input id='zm-sqft' type='number'></div><div><label>Install Yr</label><input id='zm-inst' type='number'></div><div><label>Retop Yr</label><input id='zm-retop' type='number'></div></div>
+    <div class='grid2 mt8'><div><label>Contact</label><input id='zm-contact'></div><div><label>Phone / Email</label><input id='zm-phone'></div></div>
+    <div class='mt8'><label>Notes</label><textarea id='zm-notes' rows='2'></textarea></div>
+    <div class='btn-row'><button class='btn green' id='zm-save'><b>Save Pin</b></button><button class='btn' id='zm-del' style='border-color:#ef4444'><b style='color:#f87171'>Delete</b></button></div>
   </div>
 </div>
+
 <div class='modal-bg' id='bulk-modal'>
   <div class='modal-box'>
-    <div class='card-h'><div class='card-title'>Bulk Import Zoos (CSV or Paste)</div><button class='btn-sm' id='bm-close'>✕</button></div>
-    <label>Upload Google Takeout CSV</label><input type='file' id='bm-file' accept='.csv,.txt' style='margin-bottom:8px'>
-    <label>Or Paste Facility List (One per line)</label><textarea id='bm-text' rows='5' placeholder='Omaha Henry Doorly Zoo, Omaha NE&#10;Bronx Zoo, Bronx NY'></textarea>
-    <div class='grid2' style='margin-top:8px'><div><label>Status</label><select id='bm-status'><option value='purple'>🟣 Installed / AZA</option><option value='yellow'>🟡 Retop Soon</option><option value='green'>🟢 Healthy</option><option value='blue'>🔵 Scheduled</option><option value='red'>🔴 Needs Attention</option></select></div><div style='display:flex;align-items:flex-end'><label class='chk' style='width:100%'><input type='checkbox' id='bm-geo' checked> Auto-find GPS</label></div></div>
+    <div class='card-h'><div class='card-title'>Import Zoos</div><button class='btn-sm' id='bm-close'>✕</button></div>
+    <label>CSV File</label><input type='file' id='bm-file' accept='.csv,.txt' style='margin-bottom:8px'>
+    <label>Or Paste List</label><textarea id='bm-text' rows='4'></textarea>
+    <div class='grid2 mt8'><div><label>Status</label><select id='bm-status'><option value='purple'>Installed</option><option value='yellow'>Retop Soon</option><option value='green'>Healthy</option><option value='blue'>Scheduled</option><option value='red'>Attention</option></select></div><div style='display:flex;align-items:flex-end'><label class='chk' style='width:100%'><input type='checkbox' id='bm-geo' checked> Auto GPS</label></div></div>
     <div id='bm-prog' style='font-size:12px;color:#fbbf24;margin-top:8px;font-weight:700'></div>
-    <button class='btn primary' id='bm-run' style='width:100%;margin-top:8px'><b>Import Facilities to Map</b><small>Skips duplicates automatically</small></button>
+    <button class='btn primary full mt8' id='bm-run'><b>Import to Map</b></button>
   </div>
 </div>
-<div class='modal-bg' id='img-modal'>
-  <div class='modal-box' style='text-align:center'>
-    <div class='card-h'><div class='card-title' id='im-title'>Scanned Page</div><button class='btn-sm' id='im-close'>✕</button></div>
-    <img id='im-pic' src='' alt='Scanned document' style='max-width:100%;max-height:70vh;border-radius:10px;border:1px solid #2b3a52'>
-  </div>
-</div>
+
 <nav class='nav'>
   <button class='active' data-view='bid'><span>🧮</span>Bid</button>
-  <button data-view='mat'><span>📦</span>Mats</button>
   <button data-view='map'><span>🗺️</span>Map</button>
-  <button data-view='boards'><span>📋</span>Boards</button>
-  <button data-view='docs'><span>🗄️</span>Vault</button>
-  <button data-view='scan'><span>📷</span>Scan</button>
+  <button data-view='boards'><span>📋</span>Team</button>
+  <button data-view='docs'><span>📄</span>Docs</button>
+  <button data-view='rates'><span>⚙️</span>Rates</button>
 </nav>
+
 <script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
-<script src='./app.js?v=4'></script>
+<script src='./app.js?v=9'></script>
 <script src='./zoo-map.js?v=6'></script>
 <script src='./team-boards.js?v=1'></script>
 <script src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'></script>
 <script src='./letterhead-assets.js?v=1'></script>
-<script src='./docs-templates.js?v=8'></script>
-<script src='./docs-hub.js?v=8'></script>
-<script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
-<script src='./field-scanner.js?v=8'></script>
-<script src='./google-sync.js?v=7'></script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v=8');</script>
+<script src='./docs-templates.js?v=9'></script>
+<script src='./docs-templates-extra.js?v=9'></script>
+<script src='./docs-hub.js?v=9'></script>
+<script src='./google-sync.js?v=9'></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v=9');</script>
 </body>
 </html>
