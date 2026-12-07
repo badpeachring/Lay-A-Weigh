@@ -1,8 +1,10 @@
 (()=>{
   const CUSTOM_KEY='law_custom_docs_v1';
-  let mounted=false, activeId='';
+  const WORK_SCANS_KEY='db_work_items_v2';
+  let mounted=false, activeId='', subView='docs';
   const getCustom=()=>{try{return JSON.parse(localStorage.getItem(CUSTOM_KEY)||'{}');}catch{return {};}};
   const setCustom=o=>localStorage.setItem(CUSTOM_KEY,JSON.stringify(o));
+  const getWorkScans=()=>{try{return JSON.parse(localStorage.getItem(WORK_SCANS_KEY)||'[]');}catch{return[];}};
   const esc=s=>String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const getCtx=()=>({
     client:document.getElementById('d-client')?.value.trim()||'',
@@ -54,7 +56,7 @@
     const cust=getCustom()[id], def=window.LAW_DOCS.build(id,getCtx());
     document.getElementById('de-title').value=cust?cust.title:def.title;
     document.getElementById('de-body').value=cust?cust.body:def.body;
-    document.getElementById('de-tag').textContent=cust?'EDITED COPY':'TEMPLATE';
+    document.getElementById('de-tag').textContent=cust?'SAVED EDIT':'VERBATIM MASTER';
     document.getElementById('de-reset').style.display=window.LAW_DOCS.BUILDERS[id]?'inline-block':'none';
     document.getElementById('doc-modal').classList.add('open');
   }
@@ -83,19 +85,67 @@
     };
   }
 
+  function renderScans(){
+    const host=document.getElementById('vault-scan-list'); if(!host) return;
+    const q=(document.getElementById('vs-search')?.value||'').trim().toLowerCase();
+    const all=getWorkScans();
+    const shown=all.filter(x=>!q||[x.title,x.folder,x.tag,x.text,x.date].join(' ').toLowerCase().includes(q));
+    document.getElementById('vs-count').textContent=`${shown.length} work scans`;
+    if(!shown.length){
+      host.innerHTML=`<div class='muted' style='text-align:center;padding:18px'>No Work scans found yet.<br>Scan files under <b>The Bespoke Renewal</b> in your <b>Vault Database</b> app and they appear here automatically.</div>`;
+      return;
+    }
+    host.innerHTML=shown.map(x=>`<div class='saved-item' style='align-items:flex-start'><div style='flex:1;min-width:0'><div><span class='acr'>${esc(x.folder||'Scan')}</span><b style='font-size:13px'>${esc(x.title)}</b></div><div class='muted' style='margin-top:2px'>${esc(x.date||'')}${x.tag?' • '+esc(x.tag):''}</div>${x.text?`<div style='font-size:11px;color:#cbd5e1;margin-top:4px'>${esc(x.text.slice(0,120))}...</div>`:''}</div><div style='display:flex;flex-direction:column;gap:5px'><button data-vread='${x.id}'>Read</button>${x.driveLink?`<button data-vdrv='${esc(x.driveLink)}' style='color:#fbbf24'>Drive</button>`:''}</div></div>`).join('');
+    host.querySelectorAll('[data-vdrv]').forEach(b=>b.onclick=()=>window.open(b.dataset.vdrv,'_blank'));
+    host.querySelectorAll('[data-vread]').forEach(b=>b.onclick=()=>{
+      const it=all.find(s=>s.id===b.dataset.vread); if(!it) return;
+      activeId='__quote__';
+      document.getElementById('de-title').value=it.title;
+      document.getElementById('de-body').value=it.text||'(No OCR text extracted)';
+      document.getElementById('de-tag').textContent='VAULT SCAN';
+      document.getElementById('de-reset').style.display='none';
+      document.getElementById('doc-modal').classList.add('open');
+    });
+  }
+
+  function setSub(v){
+    subView=v;
+    document.querySelectorAll('#docs-subtabs button').forEach(b=>b.classList.toggle('active',b.dataset.ds===v));
+    document.getElementById('docs-pane-master').style.display=v==='docs'?'block':'none';
+    document.getElementById('docs-pane-scans').style.display=v==='scans'?'block':'none';
+    if(v==='scans') renderScans();
+  }
+
   function mount(){
-    if(mounted){renderGrid();return;} mounted=true;
+    if(mounted){renderGrid();renderScans();return;} mounted=true;
     const sec=document.getElementById('view-docs'); if(!sec) return;
     sec.innerHTML=`
-      <div class='card'>
-        <div class='card-h'><div class='card-title'>Document Fill Info</div><select id='d-tier' style='width:auto;padding:6px 8px;font-size:12px'><option value='new'>New Install (2-Yr)</option><option value='retop'>Retop (1-Yr)</option></select></div>
-        <div class='grid2'><div><label>Client / Facility</label><input id='d-client' placeholder='Optional'></div><div><label>Client Email</label><input id='d-email' type='email' placeholder='Optional'></div></div>
-        <div class='mt8'><label>Barn / Area</label><input id='d-room' placeholder='Optional'></div>
-        <button type='button' class='btn primary full mt10' id='btn-lh-open'><b>Custom Quote Letterhead PDF</b><small>Pulls your active Bid automatically</small></button>
+      <div class='tabs-mini' id='docs-subtabs'>
+        <button class='active' data-ds='docs'>TBR Master Sheets</button>
+        <button data-ds='scans'>Scanned Files (Vault)</button>
       </div>
-      <div class='card'>
-        <div class='card-h'><div class='card-title'>TBR Document Storage</div><small class='muted'>Tap any icon to read or edit</small></div>
-        <div class='doc-grid' id='doc-grid'></div>
+      <div id='docs-pane-master'>
+        <div class='card'>
+          <div class='card-h'><div class='card-title'>Client Fill Info</div><select id='d-tier' style='width:auto;padding:6px 8px;font-size:12px'><option value='new'>New Install (2-Yr)</option><option value='retop'>Retop (1-Yr)</option></select></div>
+          <div class='grid2'><div><label>Client / Facility</label><input id='d-client' placeholder='Optional'></div><div><label>Client Email</label><input id='d-email' type='email' placeholder='Optional'></div></div>
+          <div class='mt8'><label>Barn / Area</label><input id='d-room' placeholder='Optional'></div>
+          <button type='button' class='btn primary full mt10' id='btn-lh-open'><b>Custom Quote Letterhead PDF</b><small>Pulls active Bid onto TBR letterhead</small></button>
+        </div>
+        <div class='card'>
+          <div class='card-h'><div class='card-title'>TBR Master Sheets</div><small class='muted'>Tap any icon to read or edit</small></div>
+          <div class='doc-grid' id='doc-grid'></div>
+        </div>
+      </div>
+      <div id='docs-pane-scans' style='display:none'>
+        <div class='card'>
+          <div class='card-h'><div class='card-title'>Work Scans (From Vault)</div><small id='vs-count' class='muted'></small></div>
+          <input id='vs-search' placeholder='Search scanned invoices, zoos, notes...' style='margin-bottom:9px'>
+          <div class='btn-row' style='margin-top:0;margin-bottom:10px'>
+            <button type='button' class='btn-sm gold' id='vs-open-app'>Open Vault Scanner</button>
+            <button type='button' class='btn-sm' id='vs-refresh'>Refresh List</button>
+          </div>
+          <div id='vault-scan-list'></div>
+        </div>
       </div>
       <div class='modal-bg' id='doc-modal'>
         <div class='modal-box'>
@@ -113,25 +163,29 @@
           </div>
         </div>
       </div>`;
+    document.querySelectorAll('#docs-subtabs button').forEach(b=>b.onclick=()=>setSub(b.dataset.ds));
+    document.getElementById('vs-search').addEventListener('input',renderScans);
+    document.getElementById('vs-refresh').onclick=()=>{renderScans();window.LAW.toast('Refreshed scans');};
+    document.getElementById('vs-open-app').onclick=()=>window.open('https://badpeachring.github.io/Database/','_blank');
     document.getElementById('btn-lh-open').onclick=openQuoteLetterhead;
     document.getElementById('de-close').onclick=()=>document.getElementById('doc-modal').classList.remove('open');
     document.getElementById('de-save').onclick=()=>{
-      if(activeId==='__quote__'){window.LAW.toast('Download PDF or Copy Quote');return;}
+      if(activeId==='__quote__'){window.LAW.toast('Download PDF or Copy Text');return;}
       const c=getCustom(), item=getAllDocs().find(x=>x.id===activeId);
       c[activeId]={name:item?.name||document.getElementById('de-title').value,title:document.getElementById('de-title').value,body:document.getElementById('de-body').value};
-      setCustom(c); renderGrid(); document.getElementById('de-tag').textContent='SAVED'; window.LAW.toast('Saved to app (Push Drive to sync)');
+      setCustom(c); renderGrid(); document.getElementById('de-tag').textContent='SAVED'; window.LAW.toast('Saved');
     };
     document.getElementById('de-reset').onclick=()=>{
-      if(!confirm('Revert edits back to default template?'))return;
+      if(!confirm('Revert edits back to verbatim master?'))return;
       const c=getCustom(); delete c[activeId]; setCustom(c); renderGrid(); openDoc(activeId); window.LAW.toast('Reverted');
     };
-    document.getElementById('de-copy').onclick=()=>navigator.clipboard.writeText(document.getElementById('de-title').value+'\n\n'+document.getElementById('de-body').value).then(()=>window.LAW.toast('Copied!'));
+    document.getElementById('de-copy').onclick=()=>navigator.clipboard.writeText(document.getElementById('de-title').value+'\n\n'+document.getElementById('de-body').value).then(()=>window.LAW.toast('Copied'));
     document.getElementById('de-pdf').onclick=()=>{
       if(!window.jspdf) return window.LAW.toast('PDF loading...');
       const t=document.getElementById('de-title').value, b=document.getElementById('de-body').value;
       const slug=(document.getElementById('d-client').value||'TBR').replace(/[^a-z0-9]+/gi,'_').slice(0,20);
       const o=makeLetterheadPdf(t,b,`TBR_${slug}_${activeId.replace(/[^a-z0-9]/gi,'')}.pdf`);
-      o.pdf.save(o.filename); window.LAW.toast('Letterhead PDF downloaded!');
+      o.pdf.save(o.filename); window.LAW.toast('Letterhead PDF downloaded');
     };
     document.getElementById('de-gmail').onclick=async()=>{
       if(!window.jspdf) return window.LAW.toast('PDF loading...');
@@ -143,7 +197,7 @@
     };
     const bidLh=document.getElementById('btn-to-letterhead');
     if(bidLh) bidLh.onclick=()=>{window.LAW.switchView('docs'); setTimeout(openQuoteLetterhead,40);};
-    renderGrid();
+    renderGrid(); renderScans();
   }
 
   window.LAW_DOCS_HUB={loadFacility:z=>{mount();document.getElementById('d-client').value=z.name||'';document.getElementById('d-room').value=z.species||'';const em=(z.phone||'').match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i);document.getElementById('d-email').value=em?em[0]:'';window.LAW.toast('Loaded '+z.name);}};
